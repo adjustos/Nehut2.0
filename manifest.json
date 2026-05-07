@@ -1,0 +1,26 @@
+{
+  "name": "מחשבון זכויות נפגעי פעולות איבה",
+  "short_name": "זכויות נפגעים",
+  "description": "מערכת חישוב אוטומטי לזכויות נפגעי פעולות איבה",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D2137",
+  "theme_color": "#0D2137",
+  "orientation": "portrait",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

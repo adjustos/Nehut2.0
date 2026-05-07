@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>מחשבון זכויות נפגעי פעולות איבה</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0D2137">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="זכויות נפגעים">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:    #0D2137;
+    --blue:    #1A4A7A;
+    --sky:     #2E7DD1;
+    --skylt:   #5FA0E8;
+    --accent:  #E8A020;
+    --accentlt:#F5C060;
+    --green:   #1A6B3A;
+    --greenlt: #2A9B52;
+    --red:     #B52020;
+    --surface: #F4F7FB;
+    --card:    #FFFFFF;
+    --border:  #D0DBEA;
+    --text:    #0D2137;
+    --sub:     #4A6080;
+    --muted:   #8BA0B8;
+    --radius:  10px;
+    --shadow:  0 2px 12px rgba(13,33,55,.10);
+    --shadow-md: 0 6px 28px rgba(13,33,55,.14);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Heebo', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    padding-bottom: var(--safe-bot);
+  }
+
+  /* ── INSTALL BANNER (iOS) ── */
+  #install-banner {
+    display: none;
+    position: fixed;
+    bottom: calc(16px + var(--safe-bot));
+    left: 16px; right: 16px;
+    background: var(--navy);
+    color: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 13px;
+    z-index: 9000;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    align-items: center;
+    gap: 12px;
+  }
+  #install-banner .ib-icon { font-size: 24px; flex-shrink: 0; }
+  #install-banner .ib-text { flex: 1; line-height: 1.5; }
+  #install-banner .ib-text strong { color: var(--accentlt); }
+  #install-banner .ib-close {
+    background: none; border: none; color: #8BAAC8;
+    font-size: 20px; cursor: pointer; padding: 4px; line-height: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 0 16px;
+    padding-top: var(--safe-top);
+    height: calc(58px + var(--safe-top));
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 10px;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 800; color: var(--navy);
+    flex-shrink: 0;
+  }
+  .logo-text { font-size: 13px; font-weight: 700; letter-spacing: .3px; }
+  .logo-sub  { font-size: 10px; color: #8BAAC8; font-weight: 400; }
+  .header-badge {
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 11px;
+    color: #B0CCEE;
+    white-space: nowrap;
+  }
+
+  /* ── LAYOUT ── */
+  .app { max-width: 680px; margin: 0 auto; padding: 16px 14px 80px; }
+
+  /* ── STEP BAR ── */
+  .steps {
+    display: flex;
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .step {
+    flex: 1;
+    padding: 11px 10px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    border-left: 1px solid var(--border);
+    transition: background .18s;
+    min-height: 52px;
+  }
+  .step:last-child { border-left: none; }
+  .step:active { opacity: .8; }
+  .step.active { background: var(--sky); color: #fff; }
+  .step.done   { background: #EAF6EE; color: var(--green); }
+  .step-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step.active .step-num { background: rgba(255,255,255,.3); }
+  .step.done  .step-num  { background: var(--greenlt); color: #fff; }
+  .step:not(.active):not(.done) .step-num { background: var(--border); color: var(--sub); }
+  .step-label { font-size: 12px; font-weight: 600; }
+  .step-sub   { font-size: 10px; color: var(--muted); }
+  .step.active .step-sub { color: rgba(255,255,255,.7); }
+
+  /* ── PANELS ── */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn .2s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .card-head {
+    background: var(--blue);
+    color: #fff;
+    padding: 12px 16px;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    letter-spacing: .2px;
+  }
+  .card-head .icon { font-size: 15px; }
+  .card-body { padding: 16px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 14px; }
+  .col-span-2 { grid-column: span 2; }
+  .col-span-3 { grid-column: span 3; }
+
+  /* ── FORM ── */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 11px; font-weight: 600;
+    color: var(--sub);
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .field label .req { color: var(--red); margin-right: 2px; }
+  .field input, .field select {
+    height: 44px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-family: 'Heebo', sans-serif;
+    font-size: 16px; /* prevents iOS zoom */
+    color: var(--text);
+    background: #fff;
+    transition: border-color .18s, box-shadow .18s;
+    outline: none;
+    direction: rtl;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--sky);
+    box-shadow: 0 0 0 3px rgba(46,125,209,.12);
+  }
+  .field input.error, .field select.error {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(181,32,32,.10);
+  }
+  .field .hint { font-size: 11px; color: var(--muted); }
+  .field .err-msg { font-size: 11px; color: var(--red); display: none; }
+  .field.has-error .err-msg { display: block; }
+
+  /* ── TOGGLE GROUP ── */
+  .toggle-group {
+    display: flex; gap: 0;
+    border: 1.5px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    height: 44px;
+  }
+  .toggle-group input { display: none; }
+  .toggle-group label {
+    flex: 1;
+    display: grid; place-items: center;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    color: var(--sub);
+    background: #fff;
+    border-left: 1px solid var(--border);
+    transition: background .15s, color .15s;
+    text-transform: none;
+    letter-spacing: 0;
+    user-select: none;
+  }
+  .toggle-group label:first-of-type { border-left: none; }
+  .toggle-group input:checked + label {
+    background: var(--sky);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* ── DISABILITY SLIDER ── */
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-row input[type=range] {
+    flex: 1; height: 8px; border: none; padding: 0;
+    accent-color: var(--sky);
+    box-shadow: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    border-radius: 4px;
+    background: var(--border);
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--sky);
+    box-shadow: 0 2px 8px rgba(46,125,209,.4);
+  }
+  .slider-val {
+    min-width: 60px; height: 44px;
+    background: var(--sky);
+    color: #fff;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 17px; font-weight: 700;
+    letter-spacing: -.5px;
+    flex-shrink: 0;
+  }
+
+  /* ── CHECKBOX CARDS ── */
+  .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 8px; }
+  .check-card {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 12px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    user-select: none;
+    background: #fff;
+    min-height: 48px;
+  }
+  .check-card:active { opacity: .8; }
+  .check-card.checked { border-color: var(--sky); background: #EBF3FD; }
+  .check-card input { display: none; }
+  .check-box {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    transition: all .15s;
+  }
+  .check-card.checked .check-box {
+    background: var(--sky);
+    border-color: var(--sky);
+    color: #fff;
+  }
+  .check-label { font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .check-sub   { font-size: 11px; color: var(--muted); }
+
+  /* ── CONDITION BADGE ── */
+  .cond-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #FFF4E0;
+    border: 1px solid #F5C060;
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 12px; font-weight: 600;
+    color: #8B6000;
+    margin-top: 8px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    height: 48px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Heebo', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    padding: 0 24px;
+    transition: all .18s;
+    display: inline-flex; align-items: center; gap: 8px;
+    -webkit-appearance: none;
+    user-select: none;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary {
+    background: var(--sky);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(46,125,209,.3);
+  }
+  .btn-primary:active { background: var(--blue); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--sub);
+    border: 1.5px solid var(--border);
+  }
+  .btn-success {
+    background: var(--greenlt);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(42,155,82,.3);
+  }
+  .btn-success:active { background: var(--green); }
+  .btn-lg { height: 54px; font-size: 16px; padding: 0 32px; border-radius: 12px; }
+  .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
+  .btn-row .btn-lg { flex: 1; justify-content: center; }
+
+  /* ── RESULTS ── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 14px;
+    box-shadow: var(--shadow);
+    border-top: 3px solid var(--border);
+  }
+  .kpi.onetime { grid-column: span 2; }
+  .kpi.monthly { border-top-color: var(--sky); }
+  .kpi.annual  { border-top-color: var(--green); }
+  .kpi.onetime { border-top-color: var(--accent); }
+  .kpi-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+  .kpi-value { font-size: 22px; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+  .kpi.monthly .kpi-value { color: var(--sky); }
+  .kpi.annual  .kpi-value { color: var(--green); }
+  .kpi.onetime .kpi-value { color: var(--accent); }
+  .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* ── BREAKDOWN TABLE ── */
+  .breakdown {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .breakdown-head {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    background: var(--navy);
+    color: #fff;
+    font-size: 11px; font-weight: 700;
+    padding: 9px 12px;
+    letter-spacing: .3px;
+  }
+  .breakdown-head span:not(:first-child) { text-align: center; }
+  .breakdown-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row.zero { opacity: .4; }
+  .breakdown-row.total {
+    background: #EAF6EE;
+    font-weight: 700;
+    border-top: 2px solid var(--greenlt);
+  }
+  .breakdown-row.onetime-row { background: #FFF8EC; }
+  .row-name { font-weight: 500; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .row-cat {
+    font-size: 9px; font-weight: 600; padding: 2px 5px;
+    border-radius: 4px; letter-spacing: .3px;
+  }
+  .cat-monthly { background: #DDEEFF; color: #1A4A7A; }
+  .cat-annual  { background: #E0F3E8; color: var(--green); }
+  .cat-onetime { background: #FFF0CC; color: #8B6000; }
+  .breakdown-row span:not(.row-name):not(.row-cat) {
+    text-align: center; color: var(--sub);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .breakdown-row span.has-val { color: var(--text); font-weight: 600; }
+
+  /* ── SUMMARY TEXT ── */
+  .summary-box {
+    background: #FFFBEC;
+    border: 1.5px solid var(--accentlt);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .summary-box strong { color: var(--blue); }
+
+  /* ── PRINT / SHARE BAR ── */
+  .print-bar {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    background: var(--navy);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    color: #fff;
+  }
+  .print-bar .msg { flex: 1; font-size: 12px; min-width: 140px; }
+  .print-bar .msg strong { color: var(--accentlt); }
+
+  /* ── DISABILITY BANDS ── */
+  .band-indicator { display: flex; gap: 3px; margin-top: 10px; }
+  .band {
+    flex: 1; height: 6px; border-radius: 3px;
+    background: var(--border);
+    transition: background .2s;
+  }
+  .band.active { background: var(--sky); }
+  .band.active-green { background: var(--greenlt); }
+  .band-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── ALERT ── */
+  .alert {
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 12px; display: flex; gap: 8px; align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .alert-info  { background: #E8F3FF; border: 1px solid #A8CCEE; color: #1A4A7A; }
+  .alert-warn  { background: #FFF5E0; border: 1px solid #F5C060; color: #7A5000; }
+  .alert-icon  { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── MOBILE RESPONSIVE ── */
+  @media (max-width: 400px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .col-span-2 { grid-column: span 1; }
+    .results-grid { grid-template-columns: 1fr; }
+    .kpi.onetime { grid-column: span 1; }
+  }
+
+  @media print {
+    header, .steps, .btn-row, .print-bar, #install-banner { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .app { padding: 0; max-width: 100%; }
+    .panel { display: block !important; }
+    .panel:not(#panel-results) { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ INSTALL BANNER (iOS Safari) ══ -->
+<div id="install-banner">
+  <span class="ib-icon">📲</span>
+  <div class="ib-text">
+    להתקנה כאפליקציה: לחץ <strong>שתף ↑</strong> ואחר כך <strong>"הוסף למסך הבית"</strong>
+  </div>
+  <button class="ib-close" onclick="dismissBanner()">✕</button>
+</div>
+
+<!-- ══ SPLASH SCREEN ══ -->
+<div id="splash" style="
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(145deg,#0A1828 0%,#0D2137 40%,#0F2D4A 70%,#0A1828 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Heebo',sans-serif;
+  overflow:hidden;
+">
+  <div id="particles" style="position:absolute;inset:0;pointer-events:none"></div>
+
+  <div style="
+    position:absolute;
+    width:400px;height:400px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(46,125,209,.18) 0%,transparent 70%);
+    animation:pulse 3s ease-in-out infinite;
+  "></div>
+
+  <div style="position:relative;text-align:center;padding:0 32px;max-width:480px">
+
+    <div style="
+      width:80px;height:80px;margin:0 auto 24px;
+      background:linear-gradient(135deg,#E8A020,#F5C060);
+      border-radius:20px;
+      display:grid;place-items:center;
+      box-shadow:0 8px 40px rgba(232,160,32,.5), 0 0 0 1px rgba(255,255,255,.1);
+      animation:emblemIn .7s cubic-bezier(.34,1.56,.64,1) both;
+    ">
+      <span style="font-size:38px;line-height:1">🛡️</span>
+    </div>
+
+    <div style="
+      font-size:24px;font-weight:800;color:#fff;
+      letter-spacing:-.5px;line-height:1.2;
+      margin-bottom:10px;
+      animation:slideUp .6s .2s cubic-bezier(.34,1.56,.64,1) both;
+      text-shadow:0 2px 20px rgba(0,0,0,.5);
+    ">מחשבון זכויות<br>נפגעי פעולות איבה</div>
+
+    <div style="
+      font-size:13px;color:#8BAAC8;font-weight:400;
+      margin-bottom:36px;line-height:1.6;
+      animation:slideUp .6s .35s both;
+    ">מערכת חישוב אוטומטי · מדויק · עדכני</div>
+
+    <div style="
+      width:50px;height:2px;
+      background:linear-gradient(90deg,transparent,#2E7DD1,transparent);
+      margin:0 auto 36px;
+      animation:slideUp .6s .4s both;
+    "></div>
+
+    <button onclick="enterApp()" style="
+      height:54px;padding:0 44px;
+      background:linear-gradient(135deg,#2E7DD1,#1A4A7A);
+      color:#fff;border:none;border-radius:14px;
+      font-family:'Heebo',sans-serif;font-size:16px;font-weight:700;
+      cursor:pointer;letter-spacing:.3px;
+      box-shadow:0 4px 24px rgba(46,125,209,.5), 0 0 0 1px rgba(255,255,255,.08);
+      animation:slideUp .6s .5s both;
+      -webkit-appearance:none;
+      width:100%;max-width:280px;
+    ">
+      כניסה למערכת ←
+    </button>
+
+    <div style="
+      margin-top:16px;
+      font-size:11px;color:#4A6080;
+      animation:slideUp .6s .6s both;
+    ">גרסה 2.0 | מאי 2026</div>
+
+  </div>
+
+  <div style="
+    position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));
+    font-size:11px;color:#2E4A62;
+    text-align:center;line-height:1.8;
+    animation:fadeCredit 1s 1s both;
+  ">
+    <div style="margin-bottom:4px;color:#3A5A72">פותח על ידי</div>
+    <div>
+      <span style="color:#4A7A9B;font-weight:600">דניאל בנאנו</span>
+      <span style="color:#2E4A62;margin:0 8px">·</span>
+      <span style="color:#4A7A9B;font-weight:600">Claude AI by Anthropic</span>
+    </div>
+  </div>
+
+</div>
+
+<style>
+@keyframes pulse {
+  0%,100%{transform:scale(1);opacity:.6}
+  50%{transform:scale(1.15);opacity:1}
+}
+@keyframes emblemIn {
+  from{transform:scale(.4) rotate(-10deg);opacity:0}
+  to{transform:scale(1) rotate(0);opacity:1}
+}
+@keyframes slideUp {
+  from{transform:translateY(22px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+@keyframes fadeCredit {
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes splashOut {
+  0%{opacity:1;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.04)}
+}
+</style>
+
+<script>
+(function(){
+  const c = document.getElementById('particles');
+  for(let i=0;i<20;i++){
+    const d=document.createElement('div');
+    const size = Math.random()*3+1;
+    const x=Math.random()*100, y=Math.random()*100;
+    const dur=Math.random()*12+8, delay=Math.random()*8;
+    const op=Math.random()*.25+.05;
+    d.style.cssText=`position:absolute;left:${x}%;top:${y}%;width:${size}px;height:${size}px;border-radius:50%;background:rgba(94,160,232,${op});animation:float${i%3} ${dur}s ${delay}s ease-in-out infinite`;
+    c.appendChild(d);
+  }
+  const st=document.createElement('style');
+  st.textContent=`
+    @keyframes float0{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+    @keyframes float1{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-12px) translateX(8px)}}
+    @keyframes float2{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-22px) translateX(-6px)}}
+  `;
+  document.head.appendChild(st);
+})();
+
+function enterApp(){
+  const sp=document.getElementById('splash');
+  sp.style.animation='splashOut .45s ease forwards';
+  setTimeout(()=>{sp.style.display='none';},440);
+}
+</script>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">נ</div>
+    <div>
+      <div class="logo-text">מחשבון זכויות נפגעי פעולות איבה</div>
+      <div class="logo-sub">מערכת חישוב אוטומטי לפקידים</div>
+    </div>
+  </div>
+  <div class="header-badge">v2.0</div>
+</header>
+
+<div class="app">
+
+  <!-- STEP BAR -->
+  <div class="steps">
+    <div class="step active" id="step1" onclick="goStep(1)">
+      <div class="step-num">1</div>
+      <div><div class="step-label">פרטי הנפגע</div><div class="step-sub">נתונים בסיסיים</div></div>
+    </div>
+    <div class="step" id="step2" onclick="goStep(2)">
+      <div class="step-num">2</div>
+      <div><div class="step-label">זכאויות</div><div class="step-sub">תנאים מיוחדים</div></div>
+    </div>
+    <div class="step" id="step3" onclick="goStep(3)">
+      <div class="step-num">3</div>
+      <div><div class="step-label">תוצאות</div><div class="step-sub">חישוב ופלט</div></div>
+    </div>
+  </div>
+
+  <!-- ══ PANEL 1 ══ -->
+  <div class="panel active" id="panel-1">
+
+    <div class="card">
+      <div class="card-head"><span class="icon">👤</span> נתוני הנפגע הבסיסיים</div>
+      <div class="card-body">
+        <div class="grid-2">
+
+          <div class="field col-span-2">
+            <label>אחוז נכות <span class="req">*</span></label>
+            <div class="slider-row">
+              <input type="range" id="disab_slider" min="0" max="100" value="60" oninput="syncDisab(this.value)" onchange="toggleMonthsField()">
+              <div class="slider-val" id="disab_display">60%</div>
+            </div>
+            <input type="hidden" id="disab" value="60">
+            <div class="band-indicator" id="band_row"></div>
+            <div class="band-labels"><span>0%</span><span>20%</span><span>40%</span><span>60%</span><span>80%</span><span>100%</span></div>
+            <div id="disab_hint" class="cond-badge">⚡ גמלה חודשית</div>
+          </div>
+
+          <div class="field">
+            <label>גיל <span class="req">*</span></label>
+            <input type="number" id="age" min="0" max="120" value="55" placeholder="גיל הנפגע" inputmode="numeric">
+          </div>
+
+          <div class="field">
+            <label>מין <span class="req">*</span></label>
+            <div class="toggle-group">
+              <input type="radio" name="gender" id="g_male" value="male" checked>
+              <label for="g_male">זכר</label>
+              <input type="radio" name="gender" id="g_female" value="female">
+              <label for="g_female">נקבה</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>מצב משפחתי</label>
+            <select id="marital">
+              <option value="married">נשוי/אה</option>
+              <option value="single">רווק/ה</option>
+              <option value="divorced">גרוש/ה</option>
+              <option value="widowed">אלמן/אלמנה</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>סוג נכות</label>
+            <div class="toggle-group">
+              <input type="radio" name="nkut_type" id="t_perm" value="permanent" checked onchange="toggleMonthsField()">
+              <label for="t_perm">צמיתה</label>
+              <input type="radio" name="nkut_type" id="t_temp" value="temporary" onchange="toggleMonthsField()">
+              <label for="t_temp">זמני</label>
+            </div>
+          </div>
+
+          <div class="field col-span-2" id="field_months" style="display:none">
+            <label>תקופת נכות (חודשים) <span class="req">*</span></label>
+            <input type="number" id="months_count" min="1" max="120" value="1" placeholder="מספר חודשי תחולה" oninput="syncMonths(this.value)" inputmode="numeric">
+            <div class="hint" id="months_hint" style="font-size:11px;color:var(--muted);margin-top:2px"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary btn-lg" onclick="goStep(2)">המשך לזכאויות ←</button>
+    </div>
+
+  </div>
+
+  <!-- ══ PANEL 2 ══ -->
+  <div class="panel" id="panel-2">
+
+    <div class="card">
+      <div class="card-head">✅ קטגוריית עזרת הזולת – בחר אחת בלבד</div>
+      <div class="card-body" style="padding:12px 16px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.3px">חי/ה בגפו:</span>
+          <div class="toggle-group" style="width:140px;height:40px">
+            <input type="radio" name="alone_tog" id="alone_no" value="no" checked onchange="selectAlone('no')">
+            <label for="alone_no" style="font-size:13px">לא</label>
+            <input type="radio" name="alone_tog" id="alone_yes" value="yes" onchange="selectAlone('yes')">
+            <label for="alone_yes" style="font-size:13px">כן</label>
+          </div>
+          <input type="hidden" id="toggle_alone" value="no">
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="special_alerts"></div>
+        <div id="aid_radio_list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+
+    <div class="card" id="card_car_section" style="display:none">
+      <div class="card-head">🚗 רכב רפואי (נכות ≥40%)</div>
+      <div class="card-body">
+        <div class="field">
+          <label>רמת רכב רפואי</label>
+          <select id="car_level">
+            <option value="none">ללא</option>
+            <option value="b5">ב + 5 — ₪1,389/חודש</option>
+            <option value="b15">ב + 15 — ₪1,522/חודש</option>
+            <option value="g5">ג + 5 — ₪1,825/חודש</option>
+            <option value="d30">ד + 30 — ₪2,748/חודש</option>
+            <option value="d40">ד + 40 — ₪2,959/חודש</option>
+            <option value="blind">עיוורים — ₪3,208/חודש</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goStep(1)" style="height:54px">← חזור</button>
+      <button class="btn btn-success btn-lg" onclick="calculate()">⚡ חשב זכאות</button>
+    </div>
+
+  </div>
+
+  <!-- ══ PANEL 3: תוצאות ══ -->
+  <div class="panel" id="panel-results">
+
+    <div class="results-grid">
+      <div class="kpi monthly">
+        <div class="kpi-label">תשלום חודשי</div>
+        <div class="kpi-value" id="out_monthly">—</div>
+        <div class="kpi-sub">גמלה + עזרת הזולת + הטבות</div>
+      </div>
+      <div class="kpi annual">
+        <div class="kpi-label">תשלום שנתי</div>
+        <div class="kpi-value" id="out_annual">—</div>
+        <div class="kpi-sub">כולל הטבות שנתיות</div>
+      </div>
+      <div class="kpi onetime">
+        <div class="kpi-label">תשלום חד-פעמי</div>
+        <div class="kpi-value" id="out_onetime">—</div>
+        <div class="kpi-sub" id="out_onetime_sub">—</div>
+      </div>
+    </div>
+
+    <div id="summary_text" class="summary-box"></div>
+
+    <div class="breakdown">
+      <div class="breakdown-head">
+        <span>רכיב</span>
+        <span>סכום</span>
+        <span>ש"ע חודשי</span>
+      </div>
+      <div id="breakdown_rows"></div>
+    </div>
+
+    <div id="warnings_box"></div>
+
+    <div class="print-bar">
+      <div class="msg">ניתן לשתף את הדו"ח · <strong>כפתור שתף</strong></div>
+      <button class="btn btn-primary" onclick="shareResults()">📤 שתף</button>
+      <button class="btn btn-secondary" onclick="goStep(1)" style="color:#fff;border-color:rgba(255,255,255,.3)">חישוב חדש</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA TABLES
+// ══════════════════════════════════════════════
+const MISHKAL = 106;
+
+function getGamla(pct) {
+  if (pct < 10) return 0;
+  const points = [
+    [10,580.73],[15,871.09],[19,1103.38],[20,1161.45],
+    [30,1742.18],[40,2322.91],[50,2903.64],[60,3484.36],
+    [70,4065.09],[80,4645.82],[90,5226.54],[100,5807.27],
+  ];
+  if (pct >= 100) return 8130.19;
+  for (let i=0;i<points.length-1;i++) {
+    const [p0,v0] = points[i];
+    const [p1,v1] = points[i+1];
+    if (pct >= p0 && pct <= p1) {
+      const t = (pct-p0)/(p1-p0);
+      return v0 + t*(v1-v0);
+    }
+  }
+  return 0;
+}
+
+const GRANTS = {
+  10:62718.84, 11:79850.00, 12:98955.54, 13:117015.70,
+  14:134961.32, 15:152440.75, 16:171894.60, 17:190535.39,
+  18:210105.30, 19:237224.55
+};
+
+const AID = {
+  BASIC:    [0,  0,  0,  4,  6,  8,  8, 10, 12, 12],
+  WIDOW:    [-1,-1, -1, -1, 12, 16, 16, 20, 24, 24],
+  AGE_GEN:  [-1,-1, -1, -1, 12, 16, 16, 20, 24, 24],
+  ALONE65:  [-1,-1, -1, -1, 28, 32, 32, 36, 40, 40],
+  AGE70:    [-1,-1, -1, -1, 16, 20, 20, 24, 28, 28],
+  ALONE70:  [-1,-1, -1, -1, 32, 36, 36, 40, 44, 44],
+  FEMIN:    [-1,-1,  6,  6, -1, -1, -1, -1, -1, -1],
+  PAR15:    [-1,-1, -1, 28, 28, 28, 36, 36, 36, 36],
+  PAR1518:  [-1,-1, -1, 23, 24, 24, 30, 31, 31, 31],
+  BIRTH:    [ 0, 24, 24, 24, 68, 68, 68, 68, 68,102],
+};
+
+function getAidCol(pct) {
+  if (pct < 10) return -1;
+  if (pct <= 19) return 0;
+  if (pct <= 24) return 1;
+  if (pct <= 39) return 2;
+  if (pct <= 49) return 3;
+  if (pct <= 59) return 4;
+  if (pct <= 65) return 5;
+  if (pct <= 69) return 6;
+  if (pct <= 79) return 7;
+  if (pct <= 99) return 8;
+  return 9;
+}
+
+function getAidWeights(key, col) {
+  if (col < 0) return 0;
+  const v = AID[key][col];
+  return v < 0 ? 0 : v;
+}
+
+const BEN_PRICE = { phone: 1522, equip: 1522, recup: 871 };
+function getBenQty(pct) {
+  if (pct < 20) return {phone:0, equip:0, recup:0};
+  if (pct < 30) return {phone:1, equip:1, recup:0};
+  if (pct < 40) return {phone:1, equip:1, recup:1};
+  if (pct < 50) return {phone:1, equip:1, recup:2};
+  return {phone:1, equip:1, recup:3};
+}
+
+const NAV_MONTHLY = 2903.64;
+const CAR = { none:0, b5:1389, b15:1522, g5:1825, d30:2748, d40:2959, blind:3208 };
+
+// ══════════════════════════════════════════════
+// UI STATE
+// ══════════════════════════════════════════════
+let selectedAidKey = 'BASIC';
+
+function syncDisab(v) {
+  v = parseInt(v);
+  document.getElementById('disab').value = v;
+  document.getElementById('disab_display').textContent = v + '%';
+  document.getElementById('disab_slider').value = v;
+  updateBands(v);
+  updateDisabHint(v);
+  renderConditions();
+  toggleMonthsField();
+}
+
+function updateBands(v) {
+  const row = document.getElementById('band_row');
+  row.innerHTML = '';
+  for(let i=0;i<10;i++) {
+    const d = document.createElement('div');
+    d.className = 'band';
+    const threshold = (i+1)*10;
+    if (v >= threshold) d.classList.add('active');
+    if (v >= 50 && v >= threshold) d.classList.add('active-green');
+    row.appendChild(d);
+  }
+}
+
+function updateDisabHint(v) {
+  const el = document.getElementById('disab_hint');
+  if (v < 10) { el.textContent = '⛔ אין זכאות'; el.style.background='#FFE8E8'; el.style.borderColor='#E08080'; el.style.color='#8B0000'; }
+  else if (v <= 19) { el.textContent = '💰 מענק / מקדמה חד-פעמי'; el.style.background='#FFF0CC'; el.style.borderColor='#F5C060'; el.style.color='#7A5000'; }
+  else if (v < 50) { el.textContent = '📅 גמלה חודשית + הטבות'; el.style.background='#E8F3FF'; el.style.borderColor='#5FA0E8'; el.style.color='#1A4A7A'; }
+  else { el.textContent = '⭐ גמלה מלאה + עזרת הזולת + הטבות'; el.style.background='#E0F3E8'; el.style.borderColor='#2A9B52'; el.style.color='#1A6B3A'; }
+}
+
+function getGender() { return document.querySelector('input[name="gender"]:checked').value; }
+function getType()   { return document.querySelector('input[name="nkut_type"]:checked').value; }
+function getMonths() { return parseInt(document.getElementById('months_count').value) || 1; }
+function getDisab()  { return parseInt(document.getElementById('disab').value) || 0; }
+function getPct()    { return getDisab(); }
+function getAge()    { return parseInt(document.getElementById('age').value) || 0; }
+function getMar()    { return document.getElementById('marital').value; }
+function getCar()    { return document.getElementById('car_level').value; }
+function getIsAlone(){ const el=document.getElementById('toggle_alone'); return el?el.value==='yes':false; }
+
+function toggleMonthsField() {
+  const pct = getDisab(), isTemp = getType() === 'temporary';
+  const show = isTemp && pct >= 10 && pct <= 19;
+  document.getElementById('field_months').style.display = show ? '' : 'none';
+  if (show) syncMonths(getMonths());
+}
+
+function syncMonths(v) {
+  v = parseInt(v) || 1;
+  const monthlyBase = getGamla(10);
+  const total = monthlyBase * v;
+  const hint = document.getElementById('months_hint');
+  hint.innerHTML = `<span style="color:var(--sky);font-weight:700">₪${monthlyBase.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})} × ${v} חודשים = <strong style="color:var(--green)">₪${total.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong> סך מקדמה</span>`;
+}
+
+// ══════════════════════════════════════════════
+// AID OPTIONS
+// ══════════════════════════════════════════════
+const AID_OPTIONS = [
+  { key:'ALONE70', label:'בן/בת 70 בגפו',        sub:'נכות ≥50%, גיל ≥70, חי/ה בגפו',    needAlone:true,  minAge:70, maxAge:999, minPct:50 },
+  { key:'AGE70',   label:'גיל 70+',               sub:'נכות ≥50%, גיל ≥70',                needAlone:false, minAge:70, maxAge:999, minPct:50 },
+  { key:'ALONE65', label:'קשיש/ה בגפו 65-69',    sub:'נכות ≥50%, גיל 65-69, חי/ה בגפו',  needAlone:true,  minAge:65, maxAge:69,  minPct:50 },
+  { key:'AGE_GEN', label:'תוספת גיל (60א/65ז)',   sub:'נכות ≥50%, גיל ≥60/65',             needAlone:false, minAge:60, maxAge:999, minPct:50 },
+  { key:'WIDOW',   label:'אלמן/אלמנה',            sub:'נכות ≥50%, אלמן/ה',                 needAlone:false, minAge:0,  maxAge:999, minPct:50 },
+  { key:'PAR15',   label:'הורה בודד (ילד <15)',   sub:'נכות ≥40%',                          needAlone:false, minAge:0,  maxAge:999, minPct:40 },
+  { key:'PAR1518', label:'הורה בודד (15-18)',     sub:'נכות ≥40%',                          needAlone:false, minAge:0,  maxAge:999, minPct:40 },
+  { key:'FEMIN',   label:'אישה עצמאית',           sub:'נכות 25-49%, אישה',                  needAlone:false, minAge:0,  maxAge:999, minPct:25, maxPct:49, femOnly:true },
+  { key:'BIRTH',   label:'לידה (9 חודשים)',        sub:'אישה בלבד · 10-19% רק מ-2002',      needAlone:false, minAge:0,  maxAge:999, minPct:0, femOnly:true },
+  { key:'BASIC',   label:'בסיסי',                 sub:'ללא תוספת מיוחדת',                   needAlone:false, minAge:0,  maxAge:999, minPct:0 },
+];
+
+function buildAidRadios(pct, age, isFem, isWid, isAlone) {
+  const list = document.getElementById('aid_radio_list');
+  const ageThreshGen = isFem ? 60 : 65;
+  list.innerHTML = '';
+
+  AID_OPTIONS.forEach(opt => {
+    let eligible = true;
+    if (pct < (opt.minPct || 0))           eligible = false;
+    if (opt.maxPct && pct > opt.maxPct)    eligible = false;
+    if (opt.femOnly && !isFem)             eligible = false;
+    if (opt.needAlone && !isAlone)         eligible = false;
+    if (age < opt.minAge)                  eligible = false;
+    if (age > opt.maxAge)                  eligible = false;
+    if (opt.key === 'WIDOW' && !isWid)     eligible = false;
+    if (opt.key === 'AGE_GEN' && age < ageThreshGen) eligible = false;
+
+    const col = getAidCol(pct);
+    const mishkalot = eligible ? getAidWeights(opt.key, col) : 0;
+    const amount    = mishkalot * MISHKAL;
+    const isSelected = selectedAidKey === opt.key;
+
+    if (isSelected && !eligible) selectedAidKey = 'BASIC';
+
+    const row = document.createElement('label');
+    row.style.cssText = `display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;cursor:${eligible?'pointer':'not-allowed'};opacity:${eligible?'1':'0.35'};border:1.5px solid ${isSelected&&eligible?'var(--sky)':'var(--border)'};background:${isSelected&&eligible?'#EBF3FD':'#fff'};transition:all .15s;min-height:52px`;
+
+    row.innerHTML = `
+      <input type="radio" name="aid_cat" value="${opt.key}" ${isSelected&&eligible?'checked':''} ${eligible?'':'disabled'}
+             style="accent-color:var(--sky);width:18px;height:18px;flex-shrink:0"
+             onchange="selectAidKey('${opt.key}')">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${opt.label}</div>
+        <div style="font-size:11px;color:var(--muted)">${opt.sub}</div>
+      </div>
+      <div style="text-align:left;flex-shrink:0">
+        ${eligible && amount > 0
+          ? `<span style="font-size:13px;font-weight:700;color:var(--green)">₪${amount.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}</span><br><span style="font-size:10px;color:var(--muted)">${mishkalot} משקולות</span>`
+          : eligible
+            ? `<span style="font-size:11px;color:var(--muted)">0 משקולות</span>`
+            : `<span style="font-size:11px;color:var(--muted)">לא זכאי</span>`}
+      </div>`;
+    list.appendChild(row);
+  });
+
+  list.querySelectorAll('input[type=radio]').forEach(r => {
+    if (r.value === selectedAidKey && !r.disabled) r.checked = true;
+  });
+}
+
+function selectAlone(val) {
+  document.getElementById('toggle_alone').value = val;
+  renderConditions();
+}
+
+function selectAidKey(key) {
+  selectedAidKey = key;
+  buildAidRadios(getPct(), getAge(), getGender()==='female', getMar()==='widowed', getIsAlone());
+}
+
+function renderConditions() {
+  const pct = getPct(), isFem = getGender()==='female';
+  const isWid = getMar()==='widowed', isAlone = getIsAlone();
+  const alerts = document.getElementById('special_alerts');
+  if (pct < 10) {
+    alerts.innerHTML = `<div class="alert alert-warn"><span class="alert-icon">⚠️</span><span>נכות מתחת ל-10% – אין זכאות.</span></div>`;
+  } else if (pct <= 19) {
+    alerts.innerHTML = `<div class="alert alert-warn"><span class="alert-icon">⚠️</span><span>נכות 10-19%: מענק/מקדמה חד-פעמי בלבד.</span></div>`;
+  } else if (pct < 40) {
+    alerts.innerHTML = `<div class="alert alert-info"><span class="alert-icon">ℹ️</span><span>נכות 20-39%: גמלה חודשית + הטבות. עזרת זולת – בסיסי בלבד.</span></div>`;
+  } else {
+    alerts.innerHTML = '';
+  }
+  buildAidRadios(pct, getAge(), isFem, isWid, isAlone);
+  const carSection = document.getElementById('card_car_section');
+  carSection.style.display = pct >= 40 ? 'block' : 'none';
+  if (pct < 40) document.getElementById('car_level').value = 'none';
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+let currentStep = 1;
+
+function goStep(n) {
+  if (n === 2) renderConditions();
+  currentStep = n;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(n===3?'panel-results':'panel-'+n).classList.add('active');
+  document.querySelectorAll('.step').forEach((s,i) => {
+    s.classList.remove('active','done');
+    if (i+1 === n) s.classList.add('active');
+    else if (i+1 < n) s.classList.add('done');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ══════════════════════════════════════════════
+// CALCULATE
+// ══════════════════════════════════════════════
+function fmt(n, decimals=0) {
+  if (!n || n === 0) return '—';
+  return '₪' + n.toLocaleString('he-IL', {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+}
+function fmtN(n,d=0) {
+  return n.toLocaleString('he-IL', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+function calculate() {
+  const pct = getDisab(), age = getAge(), gender = getGender();
+  const marital = getMar(), type = getType(), car = getCar();
+  const isFem = gender==='female', isTemp = type==='temporary';
+  const col = getAidCol(pct);
+
+  const gamla_base = pct >= 20 ? getGamla(pct) : 0;
+
+  let one_time_amount=0, one_time_label='—', one_time_detail='';
+  if (pct >= 10 && pct <= 19) {
+    if (isTemp) {
+      const months = getMonths();
+      const monthlyBase = getGamla(10);
+      one_time_amount = monthlyBase * months;
+      one_time_label  = `מקדמה ע"ח מענק (מק"ט 19387)`;
+      one_time_detail = `₪${monthlyBase.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})} × ${months} חודשים`;
+    } else {
+      one_time_amount = GRANTS[pct] || GRANTS[10];
+      one_time_label  = 'מענק חד-פעמי (מק"ט 19378)';
+      one_time_detail = `${pct}% נכות צמיתה`;
+    }
+  }
+
+  const chosenOpt  = AID_OPTIONS.find(o=>o.key===selectedAidKey) || AID_OPTIONS.find(o=>o.key==='BASIC');
+  const aidMishkal = getAidWeights(selectedAidKey, col);
+  const bestAid    = { label:chosenOpt.label, key:selectedAidKey, mishkalot:aidMishkal, amount:aidMishkal*MISHKAL };
+  const totalAidMonthly = bestAid.amount;
+
+  const benQty = getBenQty(pct);
+  const phoneAmt = benQty.phone * BEN_PRICE.phone;
+  const equipAmt = benQty.equip * BEN_PRICE.equip;
+  const recupAmt = benQty.recup * BEN_PRICE.recup;
+  const totalBenAnnual = phoneAmt + equipAmt + recupAmt;
+  const benMonthlyEq = totalBenAnnual / 12;
+
+  const navMonthly = pct >= 50 ? NAV_MONTHLY : 0;
+  const carMonthly = CAR[car] || 0;
+  const grandMonthly = gamla_base + totalAidMonthly + navMonthly + carMonthly + benMonthlyEq;
+  const grandAnnual  = grandMonthly * 12;
+
+  goStep(3);
+
+  document.getElementById('out_monthly').textContent = fmt(grandMonthly, 2);
+  document.getElementById('out_annual').textContent  = fmt(grandAnnual, 0);
+  document.getElementById('out_onetime').textContent = one_time_amount > 0 ? fmt(one_time_amount,2) : '—';
+  document.getElementById('out_onetime_sub').textContent = one_time_detail ? one_time_label + ' – ' + one_time_detail : one_time_label;
+
+  const gender_he = isFem ? 'נקבה' : 'זכר';
+  const type_he   = isTemp ? 'זמני' : 'צמיתה';
+  let sumParts = [];
+  if (gamla_base > 0)       sumParts.push(`גמלה חודשית <strong>₪${fmtN(gamla_base,2)}</strong>`);
+  if (totalAidMonthly > 0)  sumParts.push(`עזרת הזולת (${bestAid.label} | ${bestAid.mishkalot} משקולות) <strong>₪${fmtN(totalAidMonthly,2)}/חודש</strong>`);
+  if (navMonthly > 0)       sumParts.push(`אחזקה וניידות <strong>₪${fmtN(navMonthly,2)}/חודש</strong>`);
+  if (carMonthly > 0)       sumParts.push(`רכב רפואי <strong>₪${fmtN(carMonthly,0)}/חודש</strong>`);
+  if (totalBenAnnual > 0)   sumParts.push(`הטבות שנתיות <strong>₪${fmtN(totalBenAnnual,0)}</strong>`);
+  if (one_time_amount > 0)  sumParts.push(`תשלום חד-פעמי <strong>₪${fmtN(one_time_amount,2)}</strong>`);
+
+  document.getElementById('summary_text').innerHTML =
+    `<strong>נפגע/ת בגיל ${age} | ${pct}% נכות ${type_he} | ${gender_he}</strong><br><br>` +
+    (sumParts.length ? sumParts.join(' · ') + '.' : '<em>לא נמצאה זכאות לפי הנתונים שהוזנו.</em>');
+
+  const catLabel = {
+    monthly:'<span class="row-cat cat-monthly">חודשי</span>',
+    annual :'<span class="row-cat cat-annual">שנתי</span>',
+    onetime:'<span class="row-cat cat-onetime">חד-פעמי</span>'
+  };
+
+  const rows = [
+    {name:'גמלה בסיסית (≥20%)',                          amt:gamla_base,      freq:'חודשי', mo:gamla_base,      cat:'monthly', show:pct>=20},
+    {name:`עזרת הזולת – ${bestAid.label} (${bestAid.mishkalot} משקולות)`, amt:totalAidMonthly, freq:'חודשי', mo:totalAidMonthly, cat:'monthly', show:totalAidMonthly>0},
+    {name:'אחזקה וניידות (≥50%)',                         amt:navMonthly,      freq:'חודשי', mo:navMonthly,      cat:'monthly', show:pct>=50},
+    {name:'רכב רפואי',                                    amt:carMonthly,      freq:'חודשי', mo:carMonthly,      cat:'monthly', show:carMonthly>0},
+    {name:`טלפון ×${benQty.phone}`,                       amt:phoneAmt,        freq:'שנתי',  mo:phoneAmt/12,     cat:'annual',  show:phoneAmt>0},
+    {name:`ציוד ×${benQty.equip}`,                        amt:equipAmt,        freq:'שנתי',  mo:equipAmt/12,     cat:'annual',  show:equipAmt>0},
+    {name:`הבראה ×${benQty.recup}`,                       amt:recupAmt,        freq:'שנתי',  mo:recupAmt/12,     cat:'annual',  show:recupAmt>0},
+    {name:one_time_label,                                 amt:one_time_amount, freq:'חד-פעמי',mo:null,           cat:'onetime', show:one_time_amount>0},
+  ];
+
+  let html = '';
+  rows.filter(r=>r.show).forEach(row => {
+    const isZero = !row.amt || row.amt===0;
+    html += `<div class="breakdown-row ${row.cat==='onetime'?'onetime-row':''} ${isZero?'zero':''}">
+      <span class="row-name">${row.name} ${catLabel[row.cat]}</span>
+      <span class="${row.amt>0?'has-val':''}">${row.amt>0?'₪'+fmtN(row.amt,2):'—'}</span>
+      <span class="${row.mo>0?'has-val':''}">${row.mo!=null&&row.mo>0?'₪'+fmtN(row.mo,2):'—'}</span>
+    </div>`;
+  });
+  html += `<div class="breakdown-row total">
+    <span class="row-name">סה"כ שווה ערך חודשי</span>
+    <span></span>
+    <span class="has-val">₪${fmtN(grandMonthly,2)}</span>
+  </div>`;
+  document.getElementById('breakdown_rows').innerHTML = html;
+
+  let warns = '';
+  if (bestAid.key === 'BIRTH') warns += `<div class="alert alert-info"><span class="alert-icon">👶</span><span>זכאות לידה: ${bestAid.mishkalot} משקולות × ₪${MISHKAL} = ₪${(bestAid.amount).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}/חודש · תקפה ל-9 חודשים בלבד.</span></div>`;
+  if (isTemp && pct>=10 && pct<=19) warns += `<div class="alert alert-warn"><span class="alert-icon">⚠️</span><span>נכות זמנית 10-19%: מקדמה ע"ח מענק לפי 10% (מק"ט 19387).</span></div>`;
+  if (pct>=40) warns += `<div class="alert alert-info"><span class="alert-icon">📋</span><span>בדוק כפל נכויות: אם יש גם נכות כללית ≥40% – לפנות לסניף.</span></div>`;
+  document.getElementById('warnings_box').innerHTML = warns;
+
+  // save for share
+  window._lastResult = {grandMonthly, grandAnnual, one_time_amount, one_time_label, pct, age, gender_he, type_he};
+}
+
+// ══════════════════════════════════════════════
+// SHARE (Web Share API)
+// ══════════════════════════════════════════════
+async function shareResults() {
+  const r = window._lastResult;
+  if (!r) return;
+  const text = `מחשבון זכויות נפגעי פעולות איבה\n` +
+    `נפגע בגיל ${r.age} | ${r.pct}% נכות ${r.type_he} | ${r.gender_he}\n` +
+    `תשלום חודשי: ₪${r.grandMonthly.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}\n` +
+    `תשלום שנתי: ₪${r.grandAnnual.toLocaleString('he-IL',{minimumFractionDigits:0,maximumFractionDigits:0})}\n` +
+    (r.one_time_amount > 0 ? `תשלום חד-פעמי: ₪${r.one_time_amount.toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}\n` : '');
+  if (navigator.share) {
+    try { await navigator.share({ title: 'זכויות נפגעי פעולות איבה', text }); } catch(e) {}
+  } else {
+    await navigator.clipboard.writeText(text);
+    alert('הועתק ללוח');
+  }
+}
+
+// ══════════════════════════════════════════════
+// iOS INSTALL BANNER
+// ══════════════════════════════════════════════
+function dismissBanner() {
+  document.getElementById('install-banner').style.display = 'none';
+  localStorage.setItem('banner_dismissed', '1');
+}
+
+function checkInstallBanner() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
+  const dismissed = localStorage.getItem('banner_dismissed');
+  if (isIOS && !isStandalone && !dismissed) {
+    const banner = document.getElementById('install-banner');
+    banner.style.display = 'flex';
+  }
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+syncDisab(60);
+renderConditions();
+toggleMonthsField();
+checkInstallBanner();
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
